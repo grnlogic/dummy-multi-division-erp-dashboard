@@ -86,7 +86,7 @@ export const generateJournalPDF = (data: PDFReportData) => {
   // Company Info (optional)
   doc.setFontSize(10);
   doc.setFont("helvetica", "italic");
-  doc.text("PT. Padudjaya Putera", 20, 55);
+  doc.text("PERUSAHAAN", 20, 55);
   doc.text(`Dicetak pada: ${new Date().toLocaleString("id-ID")}`, 20, 62);
 
   let yPosition = 75;
@@ -490,7 +490,7 @@ export const generateSimplePDF = (data: SimplePDFReportData) => {
       </div>
       
       <div class="company-info">
-        <strong>PT. Padudjaya Putera</strong><br>
+        <strong>PERUSAHAAN</strong><br>
         Dicetak pada: ${new Date().toLocaleString("id-ID")}
       </div>
       

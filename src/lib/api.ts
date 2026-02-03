@@ -1,5 +1,14 @@
 import type { CreateEntriHarianRequest } from "@/types/EntriHarian";
 import { create } from "domain";
+import {
+  DUMMY_ACCOUNTS,
+  DUMMY_ENTRIES,
+  DUMMY_PRODUCTION_REPORTS,
+  DUMMY_SALESPEOPLE,
+  DUMMY_USERS,
+  DUMMY_DIVISIONS,
+  DUMMY_SALES_REPORTS
+} from "./dummy-data";
 
 // Updated data.ts to use API calls instead of localStorage
 
@@ -33,91 +42,136 @@ interface ApiResponse<T> {
 // Request helper function
 // ✅ Enhanced error handling
 // Request helper function
+// Request helper function (MOCKED)
 async function apiRequest<T>(
   endpoint: string,
   options: RequestInit = {}
 ): Promise<ApiResponse<T>> {
-  try {
-    const token =
-      typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+  console.log(`🔌 [MOCK API] Request to ${endpoint}`, options);
 
-    // ✅ ADD: Log request details
+  await new Promise(resolve => setTimeout(resolve, 300)); // Simulate delay
 
+  let data: any = null;
+  const method = options.method || 'GET';
 
-    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-      headers: {
-        "Content-Type": "application/json",
-        ...(token && { Authorization: `Bearer ${token}` }),
-        ...options.headers,
-      },
-      ...options,
-    });
+  // --- ROUTING LOGIC ---
 
-    let data;
-    try {
-      data = await response.json();
-    } catch {
-      data = null;
-    }
-
-    if (!response.ok) {
-      // ✅ Enhanced error logging
-      console.error("❌ [API ERROR]", {
-        status: response.status,
-        statusText: response.statusText,
-        endpoint,
-        errorData: data,
-        errorMessage: data?.message || data?.error || "Unknown error",
-      });
-
-      // Check for maintenance mode (503 status)
-      if (response.status === 503 && data?.maintenance) {
-        return {
-          success: false,
-          error: data?.message || "Sistem sedang dalam mode maintenance",
-          maintenance: true,
-        };
-      }
-
-      return {
-        success: false,
-        error:
-          data?.message ||
-          data?.error ||
-          `HTTP ${response.status}: ${response.statusText}`,
-      };
-    }
-
-    // ✅ FIX: Unwrap backend response yang sudah punya struktur {success, data}
-    // Backend mengembalikan: {success: true, message: "...", data: {token, user}}
-    // Kita unwrap agar frontend bisa akses langsung response.data.token
-    if (data && typeof data === 'object' && 'success' in data && 'data' in data) {
-      return {
-        success: data.success,
-        data: data.data,  // Unwrap: ambil data.data, bukan data
-        message: data.message,
-      };
-    }
-
-    // Fallback untuk response yang tidak punya nested structure
-    return {
-      success: true,
-      data: data,
-      message: data?.message,
-    };
-  } catch (error) {
-    console.error("💥 [API EXCEPTION]", {
-      endpoint,
-      error,
-      message: error instanceof Error ? error.message : "Unknown error",
-    });
-
-    return {
-      success: false,
-      error:
-        error instanceof Error ? error.message : "An unknown error occurred",
-    };
+  // Auth/Me
+  if (endpoint.includes('/auth/me')) {
+    // Return the first user or a specific one for testing if not specified
+    // In a real app we'd decode the token. Here we assume "keuangan_divisi_a" for consistency if no token logic
+    // But actually, auth.ts handles the initial set. 
+    // verification of "me" usually happens on load.
+    // Let's return the user with ID 2 (Keuangan Divisi A) as default logged in if we can't parse
+    data = DUMMY_USERS[1];
   }
+
+  // Accounts
+  else if (endpoint.includes('/accounts')) {
+    if (endpoint.includes('/division/')) {
+      const divId = endpoint.split('/').pop();
+      data = DUMMY_ACCOUNTS.filter(a => a.division.id == divId);
+    } else {
+      data = DUMMY_ACCOUNTS;
+    }
+  }
+
+  // Users
+  else if (endpoint === '/api/v1/users') {
+    data = DUMMY_USERS;
+  }
+
+  // Salespeople
+  else if (endpoint.includes('/salespeople')) {
+    data = DUMMY_SALESPEOPLE;
+  }
+
+  // Divisions
+  else if (endpoint.includes('/divisions')) {
+    data = DUMMY_DIVISIONS;
+  }
+
+  // Entri Harian
+  else if (endpoint.includes('/entri-harian')) {
+    if (method === 'GET') {
+      if (endpoint.includes('/summary')) {
+        // Calculate summary from filtered entries
+        const divisionMatch = endpoint.match(/division[_-]?id=(\d+)/i) || endpoint.match(/division\/(\d+)/);
+        let entries = DUMMY_ENTRIES;
+        
+        if (divisionMatch) {
+          const divId = divisionMatch[1];
+          const divisionAccounts = DUMMY_ACCOUNTS.filter(a => a.division.id == divId);
+          const accountIds = divisionAccounts.map(a => parseInt(a.id));
+          entries = DUMMY_ENTRIES.filter(e => accountIds.includes(e.account_id));
+        }
+        
+        const totalDebit = entries
+          .filter(e => e.transaction_type === 'DEBIT')
+          .reduce((sum, e) => sum + (e.nominal || 0), 0);
+        const totalKredit = entries
+          .filter(e => e.transaction_type === 'KREDIT')
+          .reduce((sum, e) => sum + (e.nominal || 0), 0);
+        
+        data = {
+          total_debit: totalDebit,
+          total_kredit: totalKredit,
+          saldo_akhir: totalDebit - totalKredit
+        };
+      } else {
+        // Filter entries by account's division if specified
+        const divisionMatch = endpoint.match(/division[_-]?id=(\d+)/i) || endpoint.match(/division\/(\d+)/);
+        const accountMatch = endpoint.match(/account[_-]?id=(\d+)/i);
+        
+        let filteredEntries = DUMMY_ENTRIES;
+        
+        if (divisionMatch) {
+          const divId = divisionMatch[1];
+          const divisionAccounts = DUMMY_ACCOUNTS.filter(a => a.division.id == divId);
+          const accountIds = divisionAccounts.map(a => parseInt(a.id));
+          filteredEntries = filteredEntries.filter(e => accountIds.includes(e.account_id));
+        }
+        
+        if (accountMatch) {
+          const accId = parseInt(accountMatch[1]);
+          filteredEntries = filteredEntries.filter(e => e.account_id === accId);
+        }
+        
+        data = filteredEntries;
+      }
+    } else if (method === 'POST') {
+      data = { ...JSON.parse(options.body as string), id: Math.floor(Math.random() * 1000) };
+    }
+  }
+
+  // Laporan Produksi
+  else if (endpoint.includes('/laporan-produksi')) {
+    if (method === 'GET') {
+      data = DUMMY_PRODUCTION_REPORTS;
+    } else if (method === 'POST') {
+      data = { ...JSON.parse(options.body as string), id: Math.floor(Math.random() * 1000) };
+    }
+  }
+
+  // Laporan Penjualan
+  else if (endpoint.includes('/laporan-penjualan')) {
+    if (method === 'GET') {
+      data = DUMMY_SALES_REPORTS;
+    }
+  }
+
+  // Default fallback
+  if (!data && method === 'GET') {
+    data = [];
+  } else if (!data) {
+    data = { id: 999, status: 'success' };
+  }
+
+  return {
+    success: true,
+    data: data,
+    message: "Data retrieved from dummy source",
+  };
 }
 
 // Authentication API

@@ -105,7 +105,7 @@ export default function MaintenanceModal({
               className="w-full border-green-500 text-green-600 hover:bg-green-50 hover:text-green-700"
             >
               <Phone className="h-4 w-4 mr-2" />
-              Hubungi Developer Padud
+              Hubungi Developer
             </Button>
           </a>
         </div>

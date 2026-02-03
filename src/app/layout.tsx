@@ -9,8 +9,9 @@ import MaintenanceInterceptor from "@/components/MaintenanceInterceptor";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Sistem Akuntansi",
-  description: "Sistem Akuntansi Perusahaan",
+  title: "PERUSAHAAN - Sistem Akuntansi",
+  description:
+    "Sistem Informasi Akuntansi & Manajemen Terintegrasi - Portfolio Demo",
 };
 
 export default function RootLayout({

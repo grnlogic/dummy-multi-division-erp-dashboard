@@ -24,8 +24,8 @@ interface SimplePDFReportData {
     keteranganKendala: string;
   }>;
 
-  // ✅ NEW: Data untuk divisi Blending/Gudang
-  laporanBlendingData?: Array<{
+  // ✅ NEW: Data untuk divisi Gudang
+  laporanGudangData?: Array<{
     accountName: string;
     barangMasuk: number;
     pemakaian: number;
@@ -219,7 +219,7 @@ export const generateSimplePDF = (data: SimplePDFReportData) => {
       </div>
       
       <div class="company-info">
-        <strong>PT. Padudjaya Putera</strong><br>
+        <strong>PERUSAHAAN</strong><br>
         Dicetak pada: ${new Date().toLocaleString("id-ID")}
       </div>
       
@@ -494,9 +494,9 @@ export const generateSimplePDF = (data: SimplePDFReportData) => {
             : ""
         }
         
-        <!-- ✅ Blending Data Table (if exists) -->
+        <!-- ✅ Gudang Data Table (if exists) -->
         ${
-          data.laporanBlendingData && data.laporanBlendingData.length > 0
+          data.laporanGudangData && data.laporanGudangData.length > 0
             ? `
         <div class="summary-section">
           <div class="summary-title">DETAIL LAPORAN PERSEDIAAN BAHAN BAKU</div>
@@ -511,7 +511,7 @@ export const generateSimplePDF = (data: SimplePDFReportData) => {
               </tr>
             </thead>
             <tbody>
-              ${data.laporanBlendingData
+              ${data.laporanGudangData
                 .map(
                   (item) => `
                 <tr>
@@ -647,8 +647,8 @@ export const generateSimplePDF = (data: SimplePDFReportData) => {
                     : ""
                 }
                 ${
-                  data.laporanBlendingData &&
-                  data.laporanBlendingData.length > 0
+                  data.laporanGudangData &&
+                  data.laporanGudangData.length > 0
                     ? "<th>Pemakaian</th><th>Stok Akhir</th><th>Status</th>"
                     : ""
                 }
@@ -727,8 +727,8 @@ export const generateSimplePDF = (data: SimplePDFReportData) => {
                       )}</td>
                     `;
                   } else if (
-                    data.laporanBlendingData &&
-                    data.laporanBlendingData.length > 0
+                    data.laporanGudangData &&
+                    data.laporanGudangData.length > 0
                   ) {
                     const pemakaian = (entry as any).pemakaianAmount || 0;
                     const stokAkhir = (entry as any).stokAkhir || 0;

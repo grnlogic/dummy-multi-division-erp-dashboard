@@ -3,52 +3,68 @@
 import type React from "react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
 import {
   LogIn,
   AlertCircle,
-  MessageCircle,
-  Users,
-  ChevronDown,
-  X,
+  User,
+  ArrowRight,
+  ShieldCheck,
+  Building2,
+  Briefcase,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import logo from "@/public/images/Adobe Express - file.png";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { authenticateUser, setCurrentUser } from "@/lib/auth";
 
+// Role options for quick login
+const ROLE_OPTIONS = [
+  {
+    username: "superadmin_dummy",
+    label: "Super Admin",
+    icon: ShieldCheck,
+    color: "bg-purple-600 hover:bg-purple-700",
+  },
+  {
+    username: "keuangan_divisi_a",
+    label: "Keuangan Divisi A",
+    icon: Briefcase,
+    color: "bg-blue-600 hover:bg-blue-700",
+  },
+  {
+    username: "produksi_divisi_a",
+    label: "Produksi Divisi A",
+    icon: Building2,
+    color: "bg-green-600 hover:bg-green-700",
+  },
+  {
+    username: "pemasaran",
+    label: "Pemasaran",
+    icon: Briefcase,
+    color: "bg-orange-600 hover:bg-orange-700",
+  },
+  {
+    username: "hrd",
+    label: "HRD",
+    icon: User,
+    color: "bg-teal-600 hover:bg-teal-700",
+  },
+];
+
 export default function LoginPage() {
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedIssue, setSelectedIssue] = useState("");
-  const [userName, setUserName] = useState("");
-  const [userDivision, setUserDivision] = useState("");
-  const [issueDescription, setIssueDescription] = useState("");
   const router = useRouter();
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleRoleSelect = async (username: string) => {
     setIsLoading(true);
     setError("");
 
     try {
-      const user = await authenticateUser(username, password);
+      // Auto-login with dummy password (any password works in mock mode)
+      const user = await authenticateUser(username, "dummy");
 
       if (!user) {
-        setError("Username atau password salah");
+        setError("Gagal melakukan login");
         setIsLoading(false);
         return;
       }
@@ -68,374 +84,126 @@ export default function LoginPage() {
     }
   };
 
-  const handleIssueSelect = (issue: string) => {
-    setSelectedIssue(issue);
-    setIsDropdownOpen(false);
-    setIsModalOpen(true);
-  };
-
-  const handleSubmitForm = () => {
-    const issueLabels = {
-      "tambah-akun": "Tambah Akun User",
-      "kendala-login": "Kendala Login",
-      "kendala-sistem": "Kendala Sistem",
-      "fitur-baru": "Tambah Fitur Baru",
-      lainnya: "Lainnya",
-    };
-
-    const issueLabel =
-      issueLabels[selectedIssue as keyof typeof issueLabels] || "Lainnya";
-
-    let message = `Halo Fajar,
-
-Saya ingin melaporkan kendala terkait sistem akuntansi:
-
-Jenis Kendala: ${issueLabel}
-Username: ${userName}
-Divisi: ${userDivision}
-Deskripsi: ${issueDescription}
-
-Mohon bantuan untuk menyelesaikan masalah ini.
-
-Terima kasih.`;
-
-    const encodedMessage = encodeURIComponent(message);
-
-    window.open(`https://wa.me/6281395195039?text=${encodedMessage}`, "_blank");
-
-    // Reset form
-    setIsModalOpen(false);
-    setSelectedIssue("");
-    setUserName("");
-    setUserDivision("");
-    setIssueDescription("");
-  };
-
-  const closeModal = () => {
-    setIsModalOpen(false);
-    setSelectedIssue("");
-    setUserName("");
-    setUserDivision("");
-    setIssueDescription("");
-  };
-
-  const getModalTitle = () => {
-    const titles = {
-      "tambah-akun": "Form Permintaan Akun Baru",
-      "kendala-login": "Form Kendala Login",
-      "kendala-sistem": "Form Kendala Sistem",
-      "fitur-baru": "Form Permintaan Fitur Baru",
-      lainnya: "Form Laporan Kendala",
-    };
-    return (
-      titles[selectedIssue as keyof typeof titles] || "Form Laporan Kendala"
-    );
-  };
-
-  const getDivisionLabel = () => {
-    const labels = {
-      "tambah-akun": "Divisi untuk Akun Baru",
-      "kendala-login": "Divisi",
-      "kendala-sistem": "Divisi",
-      "fitur-baru": "Divisi",
-      lainnya: "Divisi",
-    };
-    return labels[selectedIssue as keyof typeof labels] || "Divisi";
-  };
-
-  const getDivisionPlaceholder = () => {
-    const placeholders = {
-      "tambah-akun": "Contoh: Keuangan, HRD, Produksi, IT",
-      "kendala-login": "Contoh: Keuangan, HRD, Produksi, IT",
-      "kendala-sistem": "Contoh: Keuangan, HRD, Produksi, IT",
-      "fitur-baru": "Contoh: Keuangan, HRD, Produksi, IT",
-      lainnya: "Contoh: Keuangan, HRD, Produksi, IT",
-    };
-    return (
-      placeholders[selectedIssue as keyof typeof placeholders] ||
-      "Contoh: Keuangan, HRD, Produksi, IT"
-    );
-  };
-
-  const getDescriptionPlaceholder = () => {
-    const placeholders = {
-      "tambah-akun": "Jelaskan kebutuhan akun dan akses yang diperlukan",
-      "kendala-login": "Jelaskan detail masalah login yang dialami",
-      "kendala-sistem": "Jelaskan masalah pada sistem atau modul tertentu",
-      "fitur-baru": "Jelaskan fitur yang ingin ditambahkan dan kegunaannya",
-      lainnya: "Jelaskan detail kendala atau permintaan Anda",
-    };
-    return (
-      placeholders[selectedIssue as keyof typeof placeholders] ||
-      "Jelaskan detail kendala atau permintaan Anda"
-    );
-  };
-
   return (
-    <div className="min-h-screen flex">
-      {/* Left Side - Gradient */}
-      <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-slate-800 via-slate-700 to-slate-900 p-12 flex-col justify-center items-center text-white relative overflow-hidden">
-        {/* Subtle red accent overlay */}
-        <div className="absolute inset-0 bg-gradient-to-br from-red-900/20 to-transparent"></div>
-
-        <div className="max-w-md space-y-6 relative z-10">
-          <div className="flex justify-center mb-8">
-            <Image
-              src={logo}
-              alt="Logo Perusahaan"
-              width={120}
-              height={120}
-              className="rounded-full shadow-2xl"
-            />
-          </div>
-          <h1 className="text-4xl font-bold text-center">
-            Sistem Akuntansi Perusahaan
-          </h1>
-          <p className="text-xl text-center text-gray-300">
-            PT Padud Jayaputera
-          </p>
-          <p className="text-center text-gray-400 text-base">
-            Sistem manajemen terintegrasi untuk semua divisi perusahaan
-          </p>
+    <div className="min-h-screen flex bg-slate-50 font-sans">
+      {/* Left Side - Modern Gradient & Branding */}
+      <div className="hidden lg:flex lg:w-5/12 bg-slate-900 relative overflow-hidden flex-col justify-between p-12 text-white">
+        {/* Abstract Background Shapes */}
+        <div className="absolute top-0 left-0 w-full h-full overflow-hidden opacity-20">
+          <div className="absolute -top-[10%] -right-[10%] w-[500px] h-[500px] rounded-full bg-blue-600 blur-[80px]"></div>
+          <div className="absolute top-[40%] -left-[10%] w-[400px] h-[400px] rounded-full bg-indigo-600 blur-[80px]"></div>
+          <div className="absolute -bottom-[10%] right-[20%] w-[300px] h-[300px] rounded-full bg-teal-500 blur-[60px]"></div>
         </div>
-      </div>
 
-      {/* Right Side - Login Form */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-8 bg-gradient-to-br from-gray-50 to-white">
-        <div className="w-full max-w-md space-y-8">
-          {/* Mobile Logo */}
-          <div className="lg:hidden flex justify-center mb-6">
-            <Image
-              src={logo}
-              alt="Logo Perusahaan"
-              width={80}
-              height={80}
-              className="rounded-full"
-            />
-          </div>
-
-          {/* Login Header */}
-          <div className="text-center lg:text-left space-y-1">
-            <h2 className="text-3xl font-bold text-gray-900">Selamat Datang</h2>
-            <p className="text-gray-600">Silakan masuk ke akun Anda</p>
-          </div>
-
-          {/* Login Form Card */}
-          <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-8">
-            <form onSubmit={handleLogin} className="space-y-5">
-              {error && (
-                <Alert
-                  variant="destructive"
-                  className="animate-in fade-in slide-in-from-top-2"
-                >
-                  <AlertCircle className="h-4 w-4" />
-                  <AlertDescription>{error}</AlertDescription>
-                </Alert>
-              )}
-
-              <div className="space-y-2">
-                <Label
-                  htmlFor="username"
-                  className="text-sm font-semibold text-gray-700"
-                >
-                  Username
-                </Label>
-                <Input
-                  id="username"
-                  type="text"
-                  placeholder="Masukkan username"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  required
-                  className="h-12 border-gray-300 focus:border-slate-500 focus:ring-slate-500"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label
-                  htmlFor="password"
-                  className="text-sm font-semibold text-gray-700"
-                >
-                  Password
-                </Label>
-                <Input
-                  id="password"
-                  type="password"
-                  placeholder="Masukkan password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  className="h-12 border-gray-300 focus:border-slate-500 focus:ring-slate-500"
-                />
-              </div>
-
-              <Button
-                type="submit"
-                className="w-full h-12 bg-slate-800 hover:bg-slate-900 transition-all duration-200 font-semibold"
-                disabled={isLoading}
-              >
-                {isLoading ? (
-                  <>
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                    Masuk...
-                  </>
-                ) : (
-                  <>
-                    <LogIn className="mr-2 h-4 w-4" />
-                    Masuk
-                  </>
-                )}
-              </Button>
-            </form>
-          </div>
-
-          {/* Help Section */}
-          <div className="bg-white rounded-xl shadow-md border border-gray-100 p-6">
-            <div className="flex items-center gap-2 mb-3">
-              <div className="p-2 bg-blue-50 rounded-lg">
-                <MessageCircle className="h-5 w-5 text-blue-600" />
-              </div>
-              <p className="text-sm font-semibold text-gray-900">
-                Butuh Bantuan?
-              </p>
+        {/* Content */}
+        <div className="relative z-10">
+          <div className="flex items-center gap-3 mb-8">
+            <div className="bg-white/10 p-2 rounded-lg backdrop-blur-sm border border-white/10">
+              <ShieldCheck className="h-6 w-6 text-blue-400" />
             </div>
-            <p className="text-sm text-gray-600 mb-4 leading-relaxed">
-              Hubungi developer untuk bantuan teknis, penambahan akun, atau
-              kendala lainnya.
+            <span className="text-lg font-semibold tracking-wide text-gray-200">
+              PORTFOLIO DEMO
+            </span>
+          </div>
+        </div>
+
+        <div className="relative z-10 flex flex-col items-center text-center space-y-6">
+          <div className="relative group">
+            <div className="absolute -inset-1 bg-gradient-to-r from-blue-600 to-teal-400 rounded-full blur opacity-25 group-hover:opacity-50 transition duration-1000 group-hover:duration-200"></div>
+            <div className="relative bg-white/10 backdrop-blur-sm p-8 rounded-full shadow-2xl border-4 border-slate-800">
+              <Building2 className="h-24 w-24 text-blue-400" />
+            </div>
+          </div>
+          <div className="space-y-4 max-w-sm">
+            <h1 className="text-4xl font-bold tracking-tight">PERUSAHAAN</h1>
+            <p className="text-lg text-slate-300 leading-relaxed font-light">
+              Sistem Informasi Akuntansi & Manajemen Terintegrasi
             </p>
-
-            <div className="flex items-center justify-between p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg border border-blue-100">
-              <div>
-                <p className="font-semibold text-gray-900">Fajar</p>
-                <p className="text-xs text-gray-600">Developer</p>
-              </div>
-              <div className="relative">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="text-blue-600 border-blue-300 hover:bg-blue-50 font-medium shadow-sm"
-                  onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                >
-                  <MessageCircle className="h-4 w-4 mr-1" />
-                  Hubungi
-                  <ChevronDown className="h-4 w-4 ml-1" />
-                </Button>
-
-                {isDropdownOpen && (
-                  <div className="absolute right-0 mt-2 w-52 bg-white border border-gray-200 rounded-lg shadow-xl z-10">
-                    <div className="py-1">
-                      <button
-                        className="block w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
-                        onClick={() => handleIssueSelect("tambah-akun")}
-                      >
-                        Tambah Akun User
-                      </button>
-                      <button
-                        className="block w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
-                        onClick={() => handleIssueSelect("kendala-login")}
-                      >
-                        Kendala Login
-                      </button>
-                      <button
-                        className="block w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
-                        onClick={() => handleIssueSelect("kendala-sistem")}
-                      >
-                        Kendala Sistem
-                      </button>
-                      <button
-                        className="block w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
-                        onClick={() => handleIssueSelect("fitur-baru")}
-                      >
-                        Tambah Fitur Baru
-                      </button>
-                      <button
-                        className="block w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
-                        onClick={() => handleIssueSelect("lainnya")}
-                      >
-                        Lainnya
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
           </div>
+        </div>
+
+        <div className="relative z-10 text-center text-sm text-slate-500">
+          &copy; {new Date().getFullYear()} PERUSAHAAN. All rights reserved.
         </div>
       </div>
 
-      {/* Modal Form */}
-      {isModalOpen && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg w-full max-w-md">
-            <div className="flex items-center justify-between p-4 border-b">
-              <h3 className="text-lg font-semibold">{getModalTitle()}</h3>
-              <button
-                onClick={closeModal}
-                className="text-gray-400 hover:text-gray-600"
+      {/* Right Side - Role Selection */}
+      <div className="flex-1 flex flex-col items-center justify-center p-6 lg:p-12 relative">
+        <div className="w-full max-w-[520px] space-y-8">
+          {/* Mobile Logo Only */}
+          <div className="lg:hidden text-center mb-8">
+            <div className="bg-slate-900 p-6 rounded-full mx-auto w-fit shadow-lg mb-4">
+              <Building2 className="h-12 w-12 text-blue-400" />
+            </div>
+            <h2 className="text-2xl font-bold text-slate-800">
+              Portfolio Demo
+            </h2>
+            <p className="text-slate-500">
+              Select a role to view the dashboard
+            </p>
+          </div>
+
+          <div className="text-center lg:text-left space-y-2">
+            <h2 className="text-3xl font-bold text-slate-900 tracking-tight">
+              Pilih Role
+            </h2>
+            <p className="text-slate-500 text-lg">
+              Klik salah satu role untuk login otomatis ke dashboard.
+            </p>
+          </div>
+
+          <div className="bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100 p-6">
+            {error && (
+              <Alert
+                variant="destructive"
+                className="bg-red-50 border-red-200 text-red-700 mb-6 animate-in fade-in slide-in-from-top-2"
               >
-                <X className="h-5 w-5" />
-              </button>
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription className="font-medium">
+                  {error}
+                </AlertDescription>
+              </Alert>
+            )}
+
+            <div className="grid gap-3">
+              {ROLE_OPTIONS.map((role) => {
+                const Icon = role.icon;
+                return (
+                  <Button
+                    key={role.username}
+                    onClick={() => handleRoleSelect(role.username)}
+                    disabled={isLoading}
+                    className={`w-full h-14 ${role.color} text-white shadow-lg hover:shadow-xl transition-all duration-300 font-medium text-base group justify-start`}
+                  >
+                    <div className="flex items-center gap-3 w-full">
+                      <div className="bg-white/20 p-2 rounded-lg">
+                        <Icon className="h-5 w-5" />
+                      </div>
+                      <span className="flex-1 text-left">{role.label}</span>
+                      <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                    </div>
+                  </Button>
+                );
+              })}
             </div>
 
-            <div className="p-4 space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="userName">Username</Label>
-                <Input
-                  id="userName"
-                  type="text"
-                  placeholder="Masukkan username Anda"
-                  value={userName}
-                  onChange={(e) => setUserName(e.target.value)}
-                  required
-                />
+            {isLoading && (
+              <div className="flex items-center justify-center gap-2 mt-6 text-slate-600">
+                <div className="h-5 w-5 border-2 border-slate-300 border-t-slate-900 rounded-full animate-spin"></div>
+                <span>Memproses login...</span>
               </div>
+            )}
+          </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="userDivision">{getDivisionLabel()}</Label>
-                <Input
-                  id="userDivision"
-                  type="text"
-                  placeholder={getDivisionPlaceholder()}
-                  value={userDivision}
-                  onChange={(e) => setUserDivision(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="issueDescription">Deskripsi</Label>
-                <textarea
-                  id="issueDescription"
-                  className="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  placeholder={getDescriptionPlaceholder()}
-                  rows={4}
-                  value={issueDescription}
-                  onChange={(e) => setIssueDescription(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="flex gap-2 pt-2">
-                <Button
-                  variant="outline"
-                  onClick={closeModal}
-                  className="flex-1"
-                >
-                  Batal
-                </Button>
-                <Button
-                  onClick={handleSubmitForm}
-                  disabled={!userName || !userDivision || !issueDescription}
-                  className="flex-1"
-                >
-                  <MessageCircle className="h-4 w-4 mr-2" />
-                  Kirim ke WhatsApp
-                </Button>
-              </div>
-            </div>
+          {/* Info */}
+          <div className="pt-6 border-t border-slate-100 text-center">
+            <p className="text-sm text-slate-500">
+              <span className="font-semibold text-slate-700">Demo Mode:</span>{" "}
+              Semua data adalah dummy/mock data untuk tujuan portfolio.
+            </p>
           </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }

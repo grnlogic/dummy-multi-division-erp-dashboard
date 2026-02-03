@@ -197,7 +197,7 @@ function generateCombinedBlendingProduksiHTML(
       </table>
       <div class="footer">
         Dicetak otomatis pada ${new Date().toLocaleString("id-ID")}<br>
-        Sistem Akuntansi PT. Padudjaya Putera
+        Sistem Akuntansi PERUSAHAAN
       </div>
     </body>
     </html>

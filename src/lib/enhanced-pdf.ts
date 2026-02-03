@@ -33,7 +33,7 @@ interface PDFReportData {
   laporanPenjualanProduk?: any[]; // ✅ ADD: Support for new product sales reports
   laporanProduksi?: any[];
   laporanGudang?: any[];
-  laporanBlendingData?: any[]; // ✅ ADD: Support for blending data
+  laporanGudangData?: any[]; // ✅ ADD: Support for warehouse data
   laporanProduksiData?: any[]; // ✅ ADD: Support for production data
   users?: any[];
   salespeople?: any[];
@@ -536,8 +536,8 @@ function generateEnhancedHTML(data: PDFReportData): string {
           .details-section { break-inside: avoid; }
           .signature-section { break-inside: avoid; }
           
-          /* Enhanced print styles for blending division */
-          .blending-summary-section { break-inside: avoid; }
+          /* Enhanced print styles for warehouse division */
+          .gudang-summary-section { break-inside: avoid; }
         }
         
         /* Division-specific colors */
@@ -551,7 +551,7 @@ function generateEnhancedHTML(data: PDFReportData): string {
     <body>
       <!-- Header -->
       <div class="header">
-        <div class="company-name">PT. PADUDJAYA PUTERA</div>
+        <div class="company-name">PERUSAHAAN</div>
         <div class="report-title">LAPORAN HARIAN  ${data.divisionName.toUpperCase()}</div>
         <div class="report-info">
           Tanggal: ${new Date(data.date).toLocaleDateString("id-ID", {
@@ -574,7 +574,7 @@ function generateEnhancedHTML(data: PDFReportData): string {
         <p>Laporan ini digenerate secara otomatis pada ${new Date().toLocaleString(
           "id-ID"
         )}</p>
-        <p>Sistem Akuntansi PT. PADUDJAYA PUTERA</p>
+        <p>Sistem Akuntansi PERUSAHAAN</p>
       </div>
     </body>
     </html>
@@ -589,7 +589,7 @@ function generateSummarySection(data: PDFReportData): string {
     utangSummary,
     divisionName,
     laporanProduksi,
-    laporanBlendingData,
+    laporanGudangData,
     entries,
     accounts,
   } = data;
@@ -773,30 +773,30 @@ function generateSummarySection(data: PDFReportData): string {
     `;
   }
 
-  // ✅ BLENDING: Summary blending - Enhanced template for DIVISI BLENDING PERSEDIAAN BAHAN BAKU
+  // ✅ GUDANG: Summary gudang - Enhanced template for DIVISI GUDANG PERSEDIAAN BAHAN BAKU
   if (
-    divisionName.includes("BLENDING") ||
+    divisionName.includes("GUDANG") ||
     divisionName.includes("PERSEDIAAN") ||
     divisionName.includes("GUDANG")
   ) {
-    if (laporanBlendingData && laporanBlendingData.length > 0) {
-      const totalMasuk = laporanBlendingData.reduce(
+    if (laporanGudangData && laporanGudangData.length > 0) {
+      const totalMasuk = laporanGudangData.reduce(
         (sum: number, item: any) => sum + (Number(item.barangMasuk) || 0),
         0
       );
-      const totalPakai = laporanBlendingData.reduce(
+      const totalPakai = laporanGudangData.reduce(
         (sum: number, item: any) => sum + (Number(item.pemakaian) || 0),
         0
       );
-      const totalStok = laporanBlendingData.reduce(
+      const totalStok = laporanGudangData.reduce(
         (sum: number, item: any) => sum + (Number(item.stokAkhir) || 0),
         0
       );
       const rataStok =
-        laporanBlendingData.length > 0
-          ? totalStok / laporanBlendingData.length
+        laporanGudangData.length > 0
+          ? totalStok / laporanGudangData.length
           : 0;
-      const itemStokRendah = laporanBlendingData.filter(
+      const itemStokRendah = laporanGudangData.filter(
         (item: any) => Number(item.stokAkhir || 0) < 100
       ).length;
       const statusGudang = itemStokRendah > 0 ? "Perlu Perhatian" : "Stok Aman";

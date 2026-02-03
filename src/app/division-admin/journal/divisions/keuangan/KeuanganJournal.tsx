@@ -41,9 +41,6 @@ import {
 } from "@/lib/data";
 import { useDivisionData } from "../../shared/hooks/useDivisionData";
 import { SummaryCard } from "../../shared/components/SummaryCard";
-import KeuanganSummaryCard from "./components/KeuanganSummaryCard";
-import PiutangSummaryCard from "./components/PiutangSummaryCard";
-import UtangSummaryCard from "./components/UtangSummaryCard";
 import { PDFControls } from "../../shared/components/PDFControls";
 
 interface JournalRow {
@@ -190,8 +187,6 @@ export default function KeuanganJournal({
         return;
       }
 
-      // ✅ FIXED: Fetch ALL data for the date, then filter client-side
-      // This ensures we get data with perusahaan_id = NULL (shared accounts)
       const [piutangResponse, utangResponse] = await Promise.all([
         fetch(
           `http://localhost:7070/api/v1/piutang?tanggal_start=${selectedDate}&tanggal_end=${selectedDate}`,
@@ -234,26 +229,19 @@ export default function KeuanganJournal({
     }
   };
 
-  // ✅ Auto-fetch piutang/utang data ketika tanggal atau company filter berubah
+  // ✅ Auto-fetch piutang/utang data ketika tanggal berubah
   useEffect(() => {
     if (selectedDate) {
-      refetchData(); // Refetch entri harian (kas) with new filter
-      fetchPiutangUtangData(); // Refetch piutang/utang with new filter
+      fetchPiutangUtangData();
     }
-  }, [selectedDate, companyFilter.perusahaanId]);
+  }, [selectedDate]);
 
   // ✅ FIXED: Fungsi untuk menghitung summary keuangan dengan data dari berbagai sumber
   const calculateKeuanganSummary = () => {
-    // ✅ FIXED: Filter entries KAS untuk tanggal yang dipilih (dari existingEntries)
+    // Filter entries KAS untuk tanggal yang dipilih (dari existingEntries)
     const todayEntries = existingEntries.filter((entry: any) => {
-      // Prioritize 'date' or 'tanggal' which are guaranteed by data.ts
       const entryDate =
-        entry.date ||
-        entry.tanggal ||
-        entry.tanggalLaporan ||
-        entry.tanggal_laporan ||
-        entry.createdAt;
-      
+        entry.tanggalLaporan || entry.tanggal_laporan || entry.createdAt;
       if (!entryDate) return false;
 
       const normalizedEntryDate = new Date(entryDate)
@@ -264,13 +252,6 @@ export default function KeuanganJournal({
         .split("T")[0];
 
       return normalizedEntryDate === normalizedSelectedDate;
-    });
-
-    console.log("📊 [KeuanganSummary] Filtered entries for date:", {
-        selectedDate,
-        totalEntries: existingEntries.length,
-        todayEntries: todayEntries.length,
-        kasAccountsCount: kasAccounts.length
     });
 
     // Filter PIUTANG dan UTANG data untuk tanggal yang dipilih dengan company filtering
@@ -328,19 +309,15 @@ export default function KeuanganJournal({
     // Hitung KAS summary dari existingEntries
     todayEntries.forEach((entry: any) => {
       const nilai = Number(entry.nilai) || 0;
-      const accountId = String(entry.accountId); // Ensure string comparison
-      const type = entry.transactionType || entry.transaction_type; 
-
-      // Debug each entry processing
-      // console.log("Processing Entry:", { id: entry.id, accountId, type, nilai });
+      const accountId = entry.accountId;
 
       // KAS Summary - hanya untuk account kas
-      if (kasAccountIds.includes(accountId) && type) {
-        if (type === "PENERIMAAN") {
+      if (kasAccountIds.includes(accountId) && entry.transactionType) {
+        if (entry.transactionType === "PENERIMAAN") {
           summary.totalPenerimaan += nilai;
-        } else if (type === "PENGELUARAN") {
+        } else if (entry.transactionType === "PENGELUARAN") {
           summary.totalPengeluaran += nilai;
-        } else if (type === "SALDO_AKHIR") {
+        } else if (entry.transactionType === "SALDO_AKHIR") {
           const saldoValue = Number(entry.saldoAkhir) || nilai;
           summary.totalSaldoAkhir += saldoValue;
         }
@@ -358,12 +335,14 @@ export default function KeuanganJournal({
       } else if (entry.tipe_transaksi === "PIUTANG_MACET") {
         piutangSummary.macet += nominal;
       } else if (entry.tipe_transaksi === "SALDO_AKHIR_PIUTANG") {
-        piutangSummary.saldoAkhir += nominal;
+        // SALDO_AKHIR_PIUTANG adalah record saldo akhir periode sebelumnya
+        // Bisa ditampilkan terpisah atau diabaikan dalam perhitungan harian
       }
     });
 
-    // Hitung saldo akhir piutang (Manual Entry)
-    // piutangSummary.saldoAkhir comes directly from SALDO_AKHIR_PIUTANG entries now
+    // Hitung saldo akhir piutang
+    piutangSummary.saldoAkhir =
+      piutangSummary.baru - piutangSummary.tertagih - piutangSummary.macet;
 
     // Hitung UTANG summary dari utangData
     todayUtang.forEach((entry: any) => {
@@ -527,7 +506,6 @@ export default function KeuanganJournal({
                 ? Number(row.saldoAkhir)
                 : Number(row.nominal),
             transactionType: row.transactionType,
-            perusahaan_id: companyFilter.perusahaanId ?? user?.perusahaan_id ?? null, // ✅ NEW: Add company ID
           };
 
           if (row.transactionType === "SALDO_AKHIR") {
@@ -1271,7 +1249,7 @@ export default function KeuanganJournal({
 
           // Filter berdasarkan tanggal - hanya tampilkan data hari ini
           const entryDate =
-            entry.date || entry.tanggal || entry.createdAt;
+            entry.tanggalLaporan || entry.tanggal_laporan || entry.createdAt;
           if (!entryDate) {
             console.log(`⚠️ Entry ${entry.id} has no date`);
             return false;
@@ -1291,9 +1269,7 @@ export default function KeuanganJournal({
           const isCompanyMatch =
             companyFilter.perusahaanId === null ||
             account?.perusahaanId === companyFilter.perusahaanId ||
-            account?.perusahaan_id === companyFilter.perusahaanId ||
-            account?.perusahaanId == null || // ✅ FIXED: Allow shared accounts
-            account?.perusahaan_id == null;
+            account?.perusahaan_id === companyFilter.perusahaanId;
 
           return isKasAccount && isDateMatch && isCompanyMatch;
         });
@@ -1316,24 +1292,84 @@ export default function KeuanganJournal({
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* KAS Summary */}
-        <KeuanganSummaryCard
+        <SummaryCard
           title="Ringkasan KAS"
-          summary={keuanganSummary}
-          isLoading={loading}
+          items={[
+            {
+              label: "Total Penerimaan",
+              value: keuanganSummary.totalPenerimaan,
+              color: "green",
+              prefix: "Rp ",
+            },
+            {
+              label: "Total Pengeluaran",
+              value: keuanganSummary.totalPengeluaran,
+              color: "red",
+              prefix: "Rp ",
+            },
+            {
+              label: "Total Saldo Akhir",
+              value: keuanganSummary.totalSaldoAkhir,
+              color: "blue",
+              prefix: "Rp ",
+            },
+          ]}
         />
 
         {/* PIUTANG Summary */}
-        <PiutangSummaryCard
+        <SummaryCard
           title="Ringkasan PIUTANG"
-          summary={piutangSummary}
-          isLoading={loading}
+          items={[
+            {
+              label: "Piutang Baru",
+              value: piutangSummary.baru,
+              color: "blue",
+              prefix: "Rp ",
+            },
+            {
+              label: "Piutang Tertagih",
+              value: piutangSummary.tertagih,
+              color: "green",
+              prefix: "Rp ",
+            },
+            {
+              label: "Piutang Macet",
+              value: piutangSummary.macet,
+              color: "red",
+              prefix: "Rp ",
+            },
+            {
+              label: "Saldo Akhir",
+              value: piutangSummary.saldoAkhir,
+              color: "purple",
+              prefix: "Rp ",
+            },
+          ]}
         />
 
         {/* UTANG Summary */}
-        <UtangSummaryCard
+        <SummaryCard
           title="Ringkasan UTANG"
-          summary={utangSummary}
-          isLoading={loading}
+          items={[
+            {
+              label: "Utang Baru",
+              value: utangSummary.baru,
+              color: "orange",
+              prefix: "Rp ",
+            },
+            {
+              label: "Utang Dibayar",
+              value: utangSummary.dibayar,
+              color: "green",
+              prefix: "Rp ",
+            },
+            {
+              label: "Saldo Akhir",
+              value: utangSummary.saldoAkhir,
+              color: "purple",
+              prefix: "Rp ",
+            },
+          ]}
         />
       </div>
 

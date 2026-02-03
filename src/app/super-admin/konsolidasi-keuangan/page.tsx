@@ -28,13 +28,13 @@ import { toastError, toastSuccess } from "@/lib/toast-utils";
 
 // ✅ Mapping perusahaan berdasarkan database
 const COMPANIES = {
-  1: { id: 1, name: "PT Padud Jaya Putera", code: "PJP", color: "bg-blue-500" },
-  2: { id: 2, name: "PT Sunarya Putera", code: "SP", color: "bg-green-500" },
-  3: { id: 3, name: "PT Prima", code: "PRIMA", color: "bg-purple-500" },
+  1: { id: 1, name: "PERUSAHAAN", code: "PRS", color: "bg-blue-500" },
+  2: { id: 2, name: "PT Company B", code: "CB", color: "bg-green-500" },
+  3: { id: 3, name: "PT Company C", code: "CC", color: "bg-purple-500" },
   4: {
     id: 4,
-    name: "Divisi Blending",
-    code: "BLENDING",
+    name: "Divisi Gudang",
+    code: "GUDANG",
     color: "bg-orange-500",
   },
   5: { id: 5, name: "Holding Company", code: "HOLDING", color: "bg-red-500" },
@@ -61,7 +61,7 @@ interface KeuanganData {
 
 export default function KonsolidasiKeuanganPage() {
   const [selectedDate, setSelectedDate] = useState<string>(
-    new Date().toISOString().split("T")[0]
+    new Date().toISOString().split("T")[0],
   );
   const [loading, setLoading] = useState(false);
   const [keuanganData, setKeuanganData] = useState<KeuanganData[]>([]);
@@ -202,7 +202,7 @@ export default function KonsolidasiKeuanganPage() {
       entriesData.forEach((entry: any) => {
         // Get perusahaan_id dari account
         const account = accounts.find(
-          (acc: any) => acc.id === entry.account_id
+          (acc: any) => acc.id === entry.account_id,
         );
         const perusahaanId = account?.perusahaan_id || account?.perusahaanId;
 
@@ -232,7 +232,7 @@ export default function KonsolidasiKeuanganPage() {
 
         if (!perusahaanId) {
           const account = accounts.find(
-            (acc: any) => acc.id === entry.account_id
+            (acc: any) => acc.id === entry.account_id,
           );
           perusahaanId = account?.perusahaan_id || account?.perusahaanId;
         }
@@ -265,7 +265,7 @@ export default function KonsolidasiKeuanganPage() {
 
         if (!perusahaanId) {
           const account = accounts.find(
-            (acc: any) => acc.id === entry.account_id
+            (acc: any) => acc.id === entry.account_id,
           );
           perusahaanId = account?.perusahaan_id || account?.perusahaanId;
         }
@@ -327,7 +327,7 @@ export default function KonsolidasiKeuanganPage() {
         let perusahaanId = entry.perusahaan_id;
         if (!perusahaanId) {
           const account = accounts.find(
-            (acc: any) => acc.id === entry.account_id
+            (acc: any) => acc.id === entry.account_id,
           );
           perusahaanId = account?.perusahaan_id;
         }
@@ -352,7 +352,7 @@ export default function KonsolidasiKeuanganPage() {
         let perusahaanId = entry.perusahaan_id;
         if (!perusahaanId) {
           const account = accounts.find(
-            (acc: any) => acc.id === entry.account_id
+            (acc: any) => acc.id === entry.account_id,
           );
           perusahaanId = account?.perusahaan_id;
         }
@@ -374,7 +374,7 @@ export default function KonsolidasiKeuanganPage() {
 
       // Sort by date descending
       allDetailData.sort(
-        (a, b) => new Date(b.tanggal).getTime() - new Date(a.tanggal).getTime()
+        (a, b) => new Date(b.tanggal).getTime() - new Date(a.tanggal).getTime(),
       );
 
       setDetailData(allDetailData);
@@ -414,7 +414,7 @@ export default function KonsolidasiKeuanganPage() {
         kas: { penerimaan: 0, pengeluaran: 0, saldoAkhir: 0 },
         piutang: { baru: 0, tertagih: 0, macet: 0 },
         utang: { baru: 0, dibayar: 0 },
-      }
+      },
     );
   };
 
@@ -946,7 +946,7 @@ export default function KonsolidasiKeuanganPage() {
                   value={selectedCompanyFilter || ""}
                   onChange={(e) =>
                     setSelectedCompanyFilter(
-                      e.target.value ? Number(e.target.value) : null
+                      e.target.value ? Number(e.target.value) : null,
                     )
                   }
                   className="border rounded px-3 py-1 text-sm"
@@ -982,11 +982,11 @@ export default function KonsolidasiKeuanganPage() {
                     .filter((item) =>
                       selectedCompanyFilter
                         ? item.perusahaan_id === selectedCompanyFilter
-                        : true
+                        : true,
                     )
                     .slice(
                       (currentPage - 1) * itemsPerPage,
-                      currentPage * itemsPerPage
+                      currentPage * itemsPerPage,
                     )
                     .map((item, index) => {
                       const company =
@@ -1009,7 +1009,7 @@ export default function KonsolidasiKeuanganPage() {
                                 day: "2-digit",
                                 month: "short",
                                 year: "numeric",
-                              }
+                              },
                             )}
                           </TableCell>
                           <TableCell>
@@ -1018,8 +1018,8 @@ export default function KonsolidasiKeuanganPage() {
                                 item.type === "KAS"
                                   ? "bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300"
                                   : item.type === "PIUTANG"
-                                  ? "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300"
-                                  : "bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-300"
+                                    ? "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300"
+                                    : "bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-300"
                               }`}
                             >
                               {item.type}
@@ -1084,7 +1084,7 @@ export default function KonsolidasiKeuanganPage() {
                     detailData.filter((item) =>
                       selectedCompanyFilter
                         ? item.perusahaan_id === selectedCompanyFilter
-                        : true
+                        : true,
                     ).length
                   }{" "}
                   transaksi)

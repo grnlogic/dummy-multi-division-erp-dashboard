@@ -24,8 +24,8 @@ interface SimplePDFReportData {
     keteranganKendala: string;
   }>;
 
-  // ✅ NEW: Data untuk divisi Blending/Gudang
-  laporanBlendingData?: Array<{
+  // ✅ NEW: Data untuk divisi Gudang
+  laporanGudangData?: Array<{
     accountName: string;
     barangMasuk: number;
     pemakaian: number;

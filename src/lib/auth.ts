@@ -21,67 +21,52 @@ export interface AuthState {
   isAuthenticated: boolean;
 }
 
-// Authentication using API
+// Authentication using API (MOCKED)
+import { DUMMY_USERS } from "./dummy-data";
+
 export const authenticateUser = async (
   username: string,
   password: string
 ): Promise<User | null> => {
   try {
-    console.log("🔐 [AUTH] Attempting login for:", username);
-    const response = await authAPI.login(username, password);
+    console.log("🔐 [MOCK AUTH] Attempting login for:", username);
 
-    console.log("📥 [AUTH] Login response:", {
-      success: response.success,
-      hasData: !!response.data,
-      hasToken: !!(response.data?.token),
-      hasUser: !!(response.data?.user),
-      userData: response.data?.user,
-      error: response.error,
-      fullResponse: response,
-      fullData: response.data
-    });
+    // Simulate network delay
+    await new Promise(resolve => setTimeout(resolve, 500));
 
-    if (response.success && response.data) {
+    const user = DUMMY_USERS.find(u => u.username === username);
+
+    if (user) {
+      console.log("✅ [MOCK AUTH] User found:", user);
+
+      // Mock successful response structure
+      const mockResponse = {
+        success: true,
+        data: {
+          token: "mock-jwt-token-12345",
+          user: user
+        }
+      };
+
       // Store token in localStorage
-      if (response.data.token) {
-        localStorage.setItem("auth_token", response.data.token);
-        console.log("✅ [AUTH] Token stored successfully");
-      } else {
-        console.warn("⚠️ [AUTH] No token in response!");
-      }
+      localStorage.setItem("auth_token", mockResponse.data.token);
 
-      if (response.data.user) {
-        console.log("✅ [AUTH] User data:", response.data.user);
-        
-        // ✅ FIXED: Convert flat structure to nested structure for frontend compatibility
-        const userData: User = {
-          id: String(response.data.user.id),
-          username: response.data.user.username,
-          role: response.data.user.role,
-          division: response.data.user.division_id ? {
-            id: String(response.data.user.division_id),
-            name: response.data.user.division_name || "Unknown Division"
-          } : undefined,
-          // Keep flat structure for backward compatibility
-          division_id: response.data.user.division_id,
-          division_name: response.data.user.division_name,
-          perusahaan_id: response.data.user.perusahaan_id, // ✅ NEW: Include company ID
-          status: "active"
-        };
-        
-        console.log("🔄 [AUTH] Converted user data:", userData);
-        setCurrentUser(userData);
-        
-        return userData;
-      } else {
-        console.warn("⚠️ [AUTH] No user data in response!");
-      }
+      const userData: User = {
+        ...user,
+        division: user.division_id && user.division_name ? {
+          id: String(user.division_id),
+          name: user.division_name
+        } : undefined
+      };
+
+      setCurrentUser(userData);
+      return userData;
     }
 
-    console.error("❌ [AUTH] Login failed:", response.error || "Unknown error");
+    console.error("❌ [MOCK AUTH] Login failed: User not found");
     return null;
   } catch (error) {
-    console.error("💥 [AUTH] Exception during login:", error);
+    console.error("💥 [MOCK AUTH] Exception during login:", error);
     return null;
   }
 };
@@ -93,7 +78,7 @@ export const getCurrentUser = (): User | null => {
   const userData = localStorage.getItem("currentUser");
   if (userData) {
     const user = JSON.parse(userData);
-    
+
     // ✅ FIXED: Ensure backward compatibility - convert flat to nested if needed
     if (user.division_id && !user.division) {
       user.division = {
@@ -101,7 +86,7 @@ export const getCurrentUser = (): User | null => {
         name: user.division_name || "Unknown Division"
       };
     }
-    
+
     return user;
   }
 

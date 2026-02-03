@@ -86,7 +86,7 @@ export function useCompanyFilter(user: User | null, accounts: Account[]) {
 
 // ✅ NEW: Get company name by perusahaan_id
 const COMPANY_NAMES: Record<number, string> = {
-  1: "PT Padud Jaya Putera",
+  1: "PERUSAHAAN",
   2: "PT Sunarya Putera",
   3: "PT Prima",
   4: "Divisi Blending",
